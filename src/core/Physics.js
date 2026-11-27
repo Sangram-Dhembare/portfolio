@@ -1,8 +1,11 @@
+import { terrainHeightAt, waterCoverageAt, waterWaveHeightAt } from '../data/terrain.js';
+
 export class PhysicsWorld {
   constructor() {
     this.staticColliders = []; // { x, z, radius, tag, onBump }
     this.ramps = [];           // { x, z, halfW, halfL, height, dirZ }
-    this.knockables = [];      // { mesh, x, y, z, vx, vy, vz, rx, rz, radius, knocked, baseY }
+    this.knockables = [];      // { mesh, vx, vy, vz, rx, rz, radius, knocked, baseOffset }
+    this.waterBodies = [];
     this.worldBounds = { minX: -92, maxX: 92, minZ: -380, maxZ: 34 };
   }
 
@@ -11,17 +14,26 @@ export class PhysicsWorld {
   }
 
   addJumpRamp(x, z, halfW, halfL, height) {
-    this.ramps.push({ x, z, halfW, halfL, height });
+    this.ramps.push({ x, z, halfW, halfL, height, baseY: terrainHeightAt(x, z) });
+  }
+
+  addWaterBody(body) {
+    this.waterBodies.push(body);
   }
 
   addKnockable(mesh, radius = 0.75) {
     this.knockables.push({
       mesh,
       radius,
+      homeX: mesh.position.x,
+      homeY: mesh.position.y,
+      homeZ: mesh.position.z,
+      homeRotation: { x: mesh.rotation.x, y: mesh.rotation.y, z: mesh.rotation.z },
       vx: 0, vy: 0, vz: 0,
       rx: 0, rz: 0,
       knocked: false,
-      baseY: mesh.position.y
+      restTimer: 0,
+      baseOffset: mesh.position.y - terrainHeightAt(mesh.position.x, mesh.position.z)
     });
   }
 
@@ -69,24 +81,43 @@ export class PhysicsWorld {
   /**
    * Computes ground elevation (including jump ramps) and vertical launch impulse.
    */
-  sampleGroundHeight(x, z) {
-    let groundY = 0;
+  sampleWaterSurface(x, z, elapsed = 0) {
+    for (const body of this.waterBodies) {
+      const coverage = waterCoverageAt(x, z, body);
+      if (coverage <= 0) continue;
+
+      const surfaceY = body.level + waterWaveHeightAt(x, z, elapsed, body);
+      return {
+        surfaceY,
+        coverage,
+        depth: Math.max(0, surfaceY - terrainHeightAt(x, z))
+      };
+    }
+
+    return null;
+  }
+
+  sampleGroundHeight(x, z, elapsed = 0) {
+    let groundY = terrainHeightAt(x, z);
     for (const r of this.ramps) {
       const dx = Math.abs(x - r.x);
       const dz = z - r.z; // Approaches from +Z toward -Z
       if (dx < r.halfW && Math.abs(dz) < r.halfL) {
         const t = 1 - (dz + r.halfL) / (2 * r.halfL); // 0 at south entry, 1 at north crest
-        const rampY = Math.max(0, Math.min(1, t)) * r.height;
+        const rampY = r.baseY + Math.max(0, Math.min(1, t)) * r.height;
         if (rampY > groundY) groundY = rampY;
       }
     }
+
+    const water = this.sampleWaterSurface(x, z, elapsed);
+    if (water && water.depth > 0) groundY = Math.max(groundY, water.surfaceY);
     return groundY;
   }
 
   /**
    * Updates knockable wooden barrels, crates & archery targets with 3D impulse physics.
    */
-  updateKnockables(chariotState, dt, onHit) {
+  updateKnockables(chariotState, dt, onHit, elapsed = 0) {
     const speed = Math.hypot(chariotState.vx, chariotState.vz);
     for (const k of this.knockables) {
       if (!k.knocked) {
@@ -100,6 +131,7 @@ export class PhysicsWorld {
           k.vy = 5.5 + Math.random() * 4;
           k.rx = (Math.random() - 0.5) * 10;
           k.rz = (Math.random() - 0.5) * 10;
+          k.restTimer = 0;
           if (onHit) onHit();
         }
       } else {
@@ -110,13 +142,36 @@ export class PhysicsWorld {
         k.mesh.rotation.x += k.rx * dt;
         k.mesh.rotation.z += k.rz * dt;
 
-        if (k.mesh.position.y < k.baseY) {
-          k.mesh.position.y = k.baseY;
+        const floorY = this.sampleGroundHeight(k.mesh.position.x, k.mesh.position.z, elapsed) + k.baseOffset;
+        if (k.mesh.position.y < floorY) {
+          k.mesh.position.y = floorY;
           k.vy = -k.vy * 0.32;
           k.vx *= 0.72;
           k.vz *= 0.72;
           k.rx *= 0.75;
           k.rz *= 0.75;
+          if (Math.abs(k.vy) < 0.55) k.vy = 0;
+        }
+
+        if (
+          k.mesh.position.y <= floorY + 0.001 &&
+          k.vy === 0 &&
+          Math.hypot(k.vx, k.vz) < 0.45
+        ) {
+          k.restTimer += dt;
+          if (k.restTimer >= 1.5) {
+            k.mesh.position.set(k.homeX, k.homeY, k.homeZ);
+            k.mesh.rotation.set(k.homeRotation.x, k.homeRotation.y, k.homeRotation.z);
+            k.vx = 0;
+            k.vy = 0;
+            k.vz = 0;
+            k.rx = 0;
+            k.rz = 0;
+            k.restTimer = 0;
+            k.knocked = false;
+          }
+        } else {
+          k.restTimer = 0;
         }
       }
     }

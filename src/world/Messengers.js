@@ -19,7 +19,7 @@ export class AnimalMessengers {
     // Moonlit stone milestone plinth
     const plinth = new THREE.Mesh(
       new THREE.CylinderGeometry(1.5, 1.85, 0.55, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.2 })
+      new THREE.MeshStandardMaterial({ color: 0x454036, roughness: 0.84, metalness: 0.08 })
     );
     plinth.position.y = 0.28;
     plinth.receiveShadow = true;
@@ -39,7 +39,7 @@ export class AnimalMessengers {
       new THREE.MeshStandardMaterial({
         color: 0xf4e4bc,
         emissive: 0xf5c96a,
-        emissiveIntensity: 0.55,
+        emissiveIntensity: 0.18,
         roughness: 0.4
       })
     );
@@ -57,13 +57,13 @@ export class AnimalMessengers {
     // Soft glowing beacon ring on the causeway beside the messenger
     const padRing = new THREE.Mesh(
       new THREE.RingGeometry(1.8, 2.25, 32),
-      new THREE.MeshBasicMaterial({ color: m.accent, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+      new THREE.MeshBasicMaterial({ color: m.accent, side: THREE.DoubleSide, transparent: true, opacity: 0.3 })
     );
     padRing.rotation.x = -Math.PI / 2;
     padRing.position.set(0, 0.06, m.z);
     this.scene.add(padRing);
 
-    const glow = new THREE.PointLight(m.accent, 1.5, 18);
+    const glow = new THREE.PointLight(m.accent, 0.65, 14);
     glow.position.set(0, 2.6, 0.6);
     group.add(glow);
 
@@ -157,7 +157,7 @@ export class AnimalMessengers {
       e.scrollGroup.position.y = 1.58 + Math.sin(elapsed * 3.2) * 0.12;
       e.scrollGroup.rotation.y += dt * (isNear ? 2.4 : 0.8);
 
-      e.padRing.material.opacity = isNear ? 0.95 : 0.42 + Math.sin(elapsed * 2.5) * 0.12;
+      e.padRing.material.opacity = isNear ? 0.52 : 0.24 + Math.sin(elapsed * 2.5) * 0.06;
     }
 
     return activeMilestone;

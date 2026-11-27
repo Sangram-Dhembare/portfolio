@@ -1,5 +1,7 @@
-OPTIONAL PLAZA EMBLEM
-=====================
-Place the emblem image here as emblem.png. It is displayed as the Grand Central
-Plaza medallion. Until the image is added, the app renders the medallion without
-the image texture and continues without a texture-loading error.
+PLAZA EMBLEM
+============
+The app uses emblem.png for the Grand Central Plaza medallion and welcome card.
+The supplied SAGI artwork is kept as sagi.heic; emblem.png is its browser-ready
+PNG version. Replace emblem.png with a browser-supported PNG, JPEG, or WebP
+image if you update the artwork. If the file is absent, the medallion remains
+visible without its image texture.

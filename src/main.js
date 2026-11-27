@@ -39,9 +39,9 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.48,  // strength: luminous lanterns, moon, portals & starlight orbs
-  0.65,  // radius
-  0.72   // threshold
+  0.3,
+  0.55,
+  0.82
 );
 composer.addPass(bloomPass);
 
@@ -67,11 +67,14 @@ const forest = new EnchantedForest(
     orbCountEl.textContent = `${count} / ${total}`;
     audio.playOrbCollect(count);
   },
-  () => audio.playChime(['G4', 'D5'])
+  () => audio.playChime(['G4', 'D5']),
+  () => audio.playChime(['E5', 'A5', 'C6'])
 );
 
 const lionCrag = new GreatGoldenLion(scene, physics, assetLoader, () => {
   audio.playLionRoar();
+  chariot.startleHorses();
+  forest.startleWildlife(lionCrag.x, lionCrag.z);
   cameraRig.triggerShake(1.05);
   dreamClouds.show({
     title: 'The Great Golden Lion Roars',
@@ -86,7 +89,7 @@ const controls = new Controls((newMode) => {
   if (newMode === 'free') {
     dreamClouds.show({
       title: 'Free Roam Unlocked',
-      body: 'Drag the golden joystick or use W/A/S/D + Space to gallop across the enchanted forest.',
+      body: 'Ride with W/A/S/D, hold Space to gallop, and hold Shift while steering to drift. Find the 24 starlight orbs and awaken the old runestones.',
       showCta: false,
       duration: 5500
     });
@@ -95,6 +98,24 @@ const controls = new Controls((newMode) => {
 controls.bindStopNavigation(() => chariot.state.z);
 
 const dreamClouds = new DreamClouds(() => controls.setMode('free'));
+
+const welcomeScreen = document.getElementById('welcome-screen');
+const beginGuidedBtn = document.getElementById('begin-guided-btn');
+const beginFreeBtn = document.getElementById('begin-free-btn');
+
+function dismissWelcome(mode) {
+  welcomeScreen.classList.add('is-dismissed');
+  welcomeScreen.setAttribute('aria-hidden', 'true');
+  if (mode === 'free') {
+    controls.setMode('free');
+    document.getElementById('boost-btn').focus();
+  } else {
+    document.getElementById('btn-hold-fwd').focus();
+  }
+}
+
+beginGuidedBtn.addEventListener('click', () => dismissWelcome('guided'));
+beginFreeBtn.addEventListener('click', () => dismissWelcome('free'));
 
 // 5. Entrance Banner & Celestial Finale UI
 const realmBanner = document.getElementById('realm-banner');

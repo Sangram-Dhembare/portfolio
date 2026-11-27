@@ -14,7 +14,7 @@ export const MILESTONES = [
     title: 'Sangram Dhembare',
     desc: 'M.Sc. Blockchain Technology scholar and Student Placement Representative at MIT World Peace University, Pune. I engineer cryptographically verifiable protocols, smart contract architectures, and decentralized infrastructure across Ethereum and Hyperledger Fabric.',
     tags: ['M.Sc. Blockchain (MIT-WPU)', 'Solidity', 'Hyperledger Fabric', 'Python & FastAPI', 'Node.js & React'],
-    accent: 0x38bdf8,
+    accent: 0xc39a56,
     links: [
       { label: 'Interactive Resume ↗', url: 'https://sangram-resume.vercel.app' },
       { label: 'GitHub ↗', url: 'https://github.com/Sangram-Dhembare' }
@@ -31,7 +31,7 @@ export const MILESTONES = [
     title: 'Post-Poll Verification Protocol (PPVP)',
     desc: 'A tamper-evident electoral audit protocol and Hyperledger Fabric prototype that anchors SHA-256 hashes, ECDSA signatures, and Merkle roots from offline EVM/VVPAT machines onto a permissioned consortium ledger for independent verification.',
     tags: ['Hyperledger Fabric', 'Raft Consensus', 'SHA-256', 'ECDSA', 'Merkle Roots'],
-    accent: 0x60a5fa,
+    accent: 0x9a8f78,
     links: [
       { label: 'Explore GitHub ↗', url: 'https://github.com/Sangram-Dhembare' }
     ]
@@ -79,7 +79,7 @@ export const MILESTONES = [
     title: 'Forge an Alliance',
     desc: 'Always open to protocol engineering roles, Web3 hackathons, smart contract auditing, and ambitious decentralized builds. Ride through the Citadel Gate ahead to gaze upon the night sky, or reach out directly below.',
     tags: ['Pune, India', 'Devcon Builder', 'Open to Collaborate'],
-    accent: 0x10b981,
+    accent: 0x9b9a83,
     links: [
       { label: 'GitHub ↗', url: 'https://github.com/Sangram-Dhembare' },
       { label: 'LinkedIn ↗', url: 'https://www.linkedin.com/in/sangram-dhembare' },

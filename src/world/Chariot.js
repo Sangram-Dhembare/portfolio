@@ -15,6 +15,7 @@ export class RoyalChariot {
     this.glbMixers = [];
     this.wheels = [];
     this.pennant = null;
+    this.horseStartleTimer = 0;
 
     this.state = {
       x: 0,
@@ -26,7 +27,8 @@ export class RoyalChariot {
       heading: 0, // 0 faces down -Z
       speed: 0,
       gaitPhase: 0,
-      steerVisual: 0
+      steerVisual: 0,
+      driftAmount: 0
     };
 
     this._buildContactShadow();
@@ -60,30 +62,49 @@ export class RoyalChariot {
   }
 
   _buildHeadlamps() {
-    // Warm twin chariot lanterns illuminating the snowy causeway ahead
-    const lampL = new THREE.PointLight(0xfde68a, 2.2, 26);
-    lampL.position.set(-1.3, 1.8, -0.5);
-    this.carriageGroup.add(lampL);
+    const iron = new THREE.MeshStandardMaterial({ color: 0x29251f, roughness: 0.62, metalness: 0.72 });
+    const glass = new THREE.MeshStandardMaterial({
+      color: 0xf0b95b,
+      emissive: 0xc47624,
+      emissiveIntensity: 0.8,
+      roughness: 0.45
+    });
 
-    const lampR = new THREE.PointLight(0xfde68a, 2.2, 26);
-    lampR.position.set(1.3, 1.8, -0.5);
-    this.carriageGroup.add(lampR);
+    [-1, 1].forEach((side) => {
+      const lantern = new THREE.Group();
+      lantern.position.set(side * 0.96, 1.78, 0.82);
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.38, 6), glass);
+      lantern.add(body);
+      [-0.22, 0.22].forEach((y) => {
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.045, 6), iron);
+        rim.position.y = y;
+        lantern.add(rim);
+      });
+      const hanger = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 12), iron);
+      hanger.position.y = 0.28;
+      lantern.add(hanger);
+      const light = new THREE.PointLight(0xffbd68, 0.75, 12, 2);
+      light.position.y = -0.05;
+      lantern.add(light);
+      this.carriageGroup.add(lantern);
+    });
   }
 
   _buildCarriage() {
-    const ivoryMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, metalness: 0.15 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x563a25, roughness: 0.78, metalness: 0.05 });
     const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xf5c96a,
-      emissive: 0xb45309,
-      emissiveIntensity: 0.25,
-      roughness: 0.24,
-      metalness: 0.88
+      color: 0xa77b3f,
+      emissive: 0x3e2410,
+      emissiveIntensity: 0.08,
+      roughness: 0.58,
+      metalness: 0.62
     });
-    const crimsonMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.65 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.85 });
+    const crimsonMat = new THREE.MeshStandardMaterial({ color: 0x512322, roughness: 0.82 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x292a28, roughness: 0.68, metalness: 0.74 });
 
     // Sculpted curved chariot cabin deck
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 2.6), ivoryMat);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.22, 2.6), woodMat);
     deck.position.set(0, 0.95, 2.0);
     deck.castShadow = true;
     this.carriageGroup.add(deck);
@@ -96,7 +117,7 @@ export class RoyalChariot {
     // Ornate curved front shield wall
     const shieldWall = new THREE.Mesh(
       new THREE.CylinderGeometry(1.2, 1.15, 1.35, 16, 1, true, Math.PI * 0.55, Math.PI * 0.9),
-      ivoryMat
+      woodMat
     );
     shieldWall.position.set(0, 1.65, 1.85);
     shieldWall.castShadow = true;
@@ -114,7 +135,7 @@ export class RoyalChariot {
 
     // Side balustrades
     [-1.12, 1.12].forEach((x) => {
-      const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 2.0), ivoryMat);
+      const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 2.0), woodMat);
       sidePanel.position.set(x, 1.48, 2.25);
       sidePanel.castShadow = true;
       this.carriageGroup.add(sidePanel);
@@ -134,16 +155,16 @@ export class RoyalChariot {
       tire.castShadow = true;
       wheel.add(tire);
 
-      const goldRim = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.045, 8, 24), goldMat);
-      goldRim.rotation.y = Math.PI / 2;
-      wheel.add(goldRim);
+      const bronzeRim = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.045, 8, 24), goldMat);
+      bronzeRim.rotation.y = Math.PI / 2;
+      wheel.add(bronzeRim);
 
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.28, 12), goldMat);
       hub.rotation.z = Math.PI / 2;
       wheel.add(hub);
 
       for (let s = 0; s < 6; s++) {
-        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.72, 6), goldMat);
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.72, 6), woodMat);
         spoke.rotation.x = (s * Math.PI) / 6;
         wheel.add(spoke);
       }
@@ -152,27 +173,82 @@ export class RoyalChariot {
       this.carriageGroup.add(wheel);
     });
 
-    // Charioteer figure with flowing royal crimson cloak
+    // Sculpted chess knight rider, turned toward the Sagittarius constellation.
     const rider = new THREE.Group();
-    rider.position.set(0, 1.12, 2.05);
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.85, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 }));
-    torso.position.y = 0.85;
-    torso.castShadow = true;
-    rider.add(torso);
+    rider.position.set(0, 1.08, 2.05);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 }));
-    head.position.y = 1.45;
+    const knightIvory = new THREE.MeshStandardMaterial({ color: 0xfff4d5, roughness: 0.24, metalness: 0.24 });
+    const knightShadow = new THREE.MeshStandardMaterial({ color: 0x754515, roughness: 0.42, metalness: 0.62 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.35 });
+
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.16, 24), knightShadow);
+    base.position.y = 0.08;
+    base.castShadow = true;
+    rider.add(base);
+
+    const baseTrim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.035, 8, 24), goldMat);
+    baseTrim.rotation.x = Math.PI / 2;
+    baseTrim.position.y = 0.16;
+    rider.add(baseTrim);
+
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.2, 18), knightIvory);
+    plinth.position.y = 0.25;
+    plinth.castShadow = true;
+    rider.add(plinth);
+
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.21, 0.42, 16), knightIvory);
+    stem.position.y = 0.55;
+    stem.castShadow = true;
+    rider.add(stem);
+
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.035, 8, 20), goldMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.75;
+    rider.add(collar);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.27, 0.66, 12), knightIvory);
+    neck.position.set(0, 0.92, -0.02);
+    neck.rotation.x = -0.38;
+    neck.castShadow = true;
+    rider.add(neck);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), knightIvory);
+    head.scale.set(0.82, 1, 1.18);
+    head.position.set(0, 1.2, -0.27);
+    head.castShadow = true;
     rider.add(head);
 
-    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 16), goldMat);
-    crown.rotation.x = Math.PI / 2;
-    crown.position.y = 1.58;
-    rider.add(crown);
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.38, 10), knightIvory);
+    muzzle.rotation.x = -Math.PI / 2;
+    muzzle.position.set(0, 1.1, -0.52);
+    muzzle.castShadow = true;
+    rider.add(muzzle);
 
-    const cape = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.15, 8), crimsonMat);
-    cape.position.set(0, 0.72, 0.26);
-    cape.rotation.x = 0.28;
-    rider.add(cape);
+    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), darkMat);
+    nostril.position.set(0, 1.13, -0.71);
+    rider.add(nostril);
+
+    [-1, 1].forEach((side) => {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 6), knightIvory);
+      ear.position.set(side * 0.15, 1.43, -0.2);
+      ear.rotation.z = side * -0.2;
+      ear.castShadow = true;
+      rider.add(ear);
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), darkMat);
+      eye.position.set(side * 0.19, 1.23, -0.4);
+      rider.add(eye);
+
+      const maneLock = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.25, 6), knightShadow);
+      maneLock.position.set(side * 0.11, 1.24, 0.03);
+      maneLock.rotation.z = side * 0.45;
+      rider.add(maneLock);
+    });
+
+    const sagittarianStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), goldMat);
+    sagittarianStar.position.set(0, 0.57, -0.19);
+    rider.add(sagittarianStar);
+
     this.carriageGroup.add(rider);
 
     // Tall rear royal standard pole with waving crimson pennant
@@ -191,23 +267,24 @@ export class RoyalChariot {
     this.carriageGroup.add(this.pennant);
 
     // Yoke shaft connecting carriage to the 5-horse team
-    const yokeBar = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.1, 0.14), goldMat);
+    const yokeBar = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.1, 0.14), woodMat);
     yokeBar.position.set(0, 1.25, -1.6);
     this.horsesPivot.add(yokeBar);
 
-    const mainPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 8), goldMat);
+    const mainPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 8), woodMat);
     mainPole.rotation.x = Math.PI / 2;
     mainPole.position.set(0, 1.2, 0.0);
     this.horsesPivot.add(mainPole);
   }
 
-  _createSculptedWhiteHorse() {
+  _createSculptedWhiteHorse(coatColor, maneColor) {
     const horse = new THREE.Group();
 
-    const coatMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.34, metalness: 0.08 });
-    const maneMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5c96a, roughness: 0.25, metalness: 0.85 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
+    const coatMat = new THREE.MeshStandardMaterial({ color: coatColor, roughness: 0.78, metalness: 0.02 });
+    const maneMat = new THREE.MeshStandardMaterial({ color: maneColor, roughness: 0.82 });
+    const harnessMat = new THREE.MeshStandardMaterial({ color: 0x8c6338, roughness: 0.72, metalness: 0.32 });
+    const hoofMat = new THREE.MeshStandardMaterial({ color: 0x292621, roughness: 0.62, metalness: 0.18 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1b1715, roughness: 0.48 });
 
     const bodyPivot = new THREE.Group();
     bodyPivot.position.y = 1.38;
@@ -231,7 +308,7 @@ export class RoyalChariot {
     bodyPivot.add(torso);
 
     // Golden royal breastplate harness
-    const harness = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 8, 18), goldMat);
+    const harness = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 8, 18), harnessMat);
     harness.position.set(0, 0.04, 0.62);
     bodyPivot.add(harness);
 
@@ -266,7 +343,7 @@ export class RoyalChariot {
     muzzle.position.set(0, -0.04, 0.3);
     headGroup.add(muzzle);
 
-    const bridle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.02, 8, 16), goldMat);
+    const bridle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.02, 8, 16), harnessMat);
     bridle.position.set(0, -0.04, 0.36);
     headGroup.add(bridle);
 
@@ -297,7 +374,7 @@ export class RoyalChariot {
       lower.position.y = -0.27;
       knee.add(lower);
 
-      const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.11, 8), goldMat);
+      const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.11, 8), hoofMat);
       hoof.position.y = -0.56;
       knee.add(hoof);
 
@@ -327,7 +404,7 @@ export class RoyalChariot {
   }
 
   _buildFiveHorsesProcedural() {
-    // 5 white horses arranged in a regal slight-V formation
+    // Five dark-bay and chestnut horses in a royal medieval team.
     this.horseOffsets = [
       { x: -2.4, z: -2.8, phase: 0.0 },
       { x: -1.2, z: -3.2, phase: 0.8 },
@@ -336,10 +413,17 @@ export class RoyalChariot {
       { x:  2.4, z: -2.8, phase: 3.2 }
     ];
 
-    const reinMat = new THREE.LineBasicMaterial({ color: 0xf5c96a });
+    const reinMat = new THREE.LineBasicMaterial({ color: 0x6a4328 });
+    const livery = [
+      [0x56362a, 0x241811],
+      [0x70432c, 0x2d1b14],
+      [0x49332b, 0x1f1815],
+      [0x805137, 0x382016],
+      [0x56362a, 0x241811]
+    ];
 
-    this.horseOffsets.forEach((cfg) => {
-      const h = this._createSculptedWhiteHorse();
+    this.horseOffsets.forEach((cfg, index) => {
+      const h = this._createSculptedWhiteHorse(...livery[index]);
       h.root.position.set(cfg.x, 0, cfg.z);
       this.horsesPivot.add(h.root);
       this.proceduralHorses.push({ ...h, phaseOffset: cfg.phase });
@@ -387,8 +471,14 @@ export class RoyalChariot {
     this.state.vz = 0;
     this.state.heading = 0;
     this.state.speed = 0;
+    this.state.driftAmount = 0;
+    this.horseStartleTimer = 0;
     this.root.position.set(0, 0, 16);
     this.root.rotation.set(0, 0, 0);
+  }
+
+  startleHorses() {
+    this.horseStartleTimer = 2.8;
   }
 
   update(input, mode, physics, dt, elapsed) {
@@ -403,6 +493,7 @@ export class RoyalChariot {
       this.state.speed += (targetSpeed - this.state.speed) * Math.min(1, dt * 5.2);
       this.state.vx = 0;
       this.state.vz = -this.state.speed;
+      this.state.driftAmount += (0 - this.state.driftAmount) * Math.min(1, dt * 4);
       this.state.steerVisual *= 0.85;
     } else {
       // Smooth articulated Free Roam physics
@@ -410,12 +501,17 @@ export class RoyalChariot {
       this.state.speed += (targetSpeed - this.state.speed) * Math.min(1, dt * 4.8);
 
       const turnFactor = Math.abs(this.state.speed) > 0.6 ? Math.sign(this.state.speed) : 1;
-      const turnRate = 1.85 * (0.45 + 0.55 * Math.min(1, Math.abs(this.state.speed) / 14));
+      const drifting = Boolean(input.drift) && Math.abs(this.state.speed) > 4 && Math.abs(input.steer) > 0.12;
+      const turnRate = 1.85 * (0.45 + 0.55 * Math.min(1, Math.abs(this.state.speed) / 14)) * (drifting ? 1.25 : 1);
       this.state.heading += input.steer * turnRate * turnFactor * dt;
 
-      this.state.vx = -Math.sin(this.state.heading) * this.state.speed;
-      this.state.vz = -Math.cos(this.state.heading) * this.state.speed;
-      this.state.steerVisual += (input.steer * 0.28 - this.state.steerVisual) * Math.min(1, dt * 8);
+      const targetVx = -Math.sin(this.state.heading) * this.state.speed;
+      const targetVz = -Math.cos(this.state.heading) * this.state.speed;
+      const grip = drifting ? 2.2 : 8.5;
+      this.state.vx += (targetVx - this.state.vx) * Math.min(1, dt * grip);
+      this.state.vz += (targetVz - this.state.vz) * Math.min(1, dt * grip);
+      this.state.driftAmount += ((drifting ? 1 : 0) - this.state.driftAmount) * Math.min(1, dt * 4);
+      this.state.steerVisual += (input.steer * (drifting ? 0.58 : 0.28) - this.state.steerVisual) * Math.min(1, dt * 8);
     }
 
     // Integrate horizontal motion
@@ -426,7 +522,15 @@ export class RoyalChariot {
     physics.resolveChariot(this.state, 2.2, elapsed);
 
     // Jump ramps & gravity
-    const groundY = physics.sampleGroundHeight(this.state.x, this.state.z);
+    const water = physics.sampleWaterSurface(this.state.x, this.state.z, elapsed);
+    if (water && water.depth > 0.08) {
+      const drag = Math.exp(-1.8 * water.coverage * dt);
+      this.state.speed *= drag;
+      this.state.vx *= drag;
+      this.state.vz *= drag;
+    }
+
+    const groundY = physics.sampleGroundHeight(this.state.x, this.state.z, elapsed);
     if (this.state.y <= groundY + 0.04) {
       const prevY = this.state.y;
       this.state.y = groundY;
@@ -448,7 +552,40 @@ export class RoyalChariot {
     // Apply transform to 3D root
     this.root.position.set(this.state.x, this.state.y, this.state.z);
     this.root.rotation.y = this.state.heading;
+
+    const forwardX = -Math.sin(this.state.heading);
+    const forwardZ = -Math.cos(this.state.heading);
+    const rightX = Math.cos(this.state.heading);
+    const rightZ = -Math.sin(this.state.heading);
+    const frontY = physics.sampleGroundHeight(
+      this.state.x + forwardX * 2.7,
+      this.state.z + forwardZ * 2.7,
+      elapsed
+    );
+    const rearY = physics.sampleGroundHeight(
+      this.state.x - forwardX * 2.7,
+      this.state.z - forwardZ * 2.7,
+      elapsed
+    );
+    const leftY = physics.sampleGroundHeight(
+      this.state.x - rightX * 1.2,
+      this.state.z - rightZ * 1.2,
+      elapsed
+    );
+    const rightY = physics.sampleGroundHeight(
+      this.state.x + rightX * 1.2,
+      this.state.z + rightZ * 1.2,
+      elapsed
+    );
+    const targetPitch = Math.atan2(frontY - rearY, 5.4) * 0.55 - this.state.vy * 0.012;
+    const targetRoll = Math.atan2(rightY - leftY, 2.4) * 0.4
+      - this.state.steerVisual * 0.06
+      - this.state.driftAmount * Math.sign(input.steer) * 0.12;
+    const suspensionBlend = Math.min(1, dt * 7);
+    this.root.rotation.x += (targetPitch - this.root.rotation.x) * suspensionBlend;
+    this.root.rotation.z += (targetRoll - this.root.rotation.z) * suspensionBlend;
     this.horsesPivot.rotation.y = this.state.steerVisual;
+    this.horseStartleTimer = Math.max(0, this.horseStartleTimer - dt);
 
     // Spin spoked wheels
     const absSpeed = Math.abs(this.state.speed);
@@ -462,15 +599,16 @@ export class RoyalChariot {
     }
 
     // Animate procedural 5-horse gallop gait
-    if (absSpeed > 0.35) {
-      this.state.gaitPhase += dt * (6.2 + absSpeed * 0.42);
+    if (absSpeed > 0.35 || this.horseStartleTimer > 0) {
+      const startled = this.horseStartleTimer > 0;
+      this.state.gaitPhase += dt * (startled ? 11 : 6.2 + absSpeed * 0.42);
       this.proceduralHorses.forEach((h) => {
         const p = this.state.gaitPhase + h.phaseOffset;
-        h.bodyPivot.position.y = 1.38 + Math.abs(Math.sin(p)) * 0.14;
-        h.bodyPivot.rotation.x = Math.cos(p) * 0.06;
-        h.neckPivot.rotation.x = Math.sin(p - 0.5) * 0.11;
+        h.bodyPivot.position.y = 1.38 + Math.abs(Math.sin(p)) * (startled ? 0.22 : 0.14);
+        h.bodyPivot.rotation.x = Math.cos(p) * (startled ? 0.1 : 0.06);
+        h.neckPivot.rotation.x = startled ? -0.38 + Math.sin(p - 0.5) * 0.24 : Math.sin(p - 0.5) * 0.11;
 
-        const amp = Math.min(0.82, 0.3 + absSpeed * 0.02);
+        const amp = startled ? 1.05 : Math.min(0.82, 0.3 + absSpeed * 0.02);
         h.legs.fl.hip.rotation.x = Math.sin(p) * amp;
         h.legs.fl.knee.rotation.x = Math.max(0, -Math.cos(p)) * 0.9;
         h.legs.fr.hip.rotation.x = Math.sin(p + 0.5) * amp;

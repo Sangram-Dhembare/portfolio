@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { terrainHeightAt } from '../data/terrain.js';
 
 export class GreatGoldenLion {
   constructor(scene, physics, assetLoader, onRoar) {
@@ -12,7 +13,7 @@ export class GreatGoldenLion {
     this.roarTimer = 0;
 
     this.root = new THREE.Group();
-    this.root.position.set(this.x, 0, this.z);
+    this.root.position.set(this.x, terrainHeightAt(this.x, this.z), this.z);
     this.root.rotation.y = -0.85; // Regal gaze toward the royal causeway
 
     this.lionGroup = new THREE.Group();

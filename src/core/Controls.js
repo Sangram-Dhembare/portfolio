@@ -9,6 +9,7 @@ export class Controls {
     this.holdFwd = false;
     this.holdBack = false;
     this.boostBtnDown = false;
+    this.driftBtnDown = false;
     this.joyX = 0;
     this.joyY = 0;
     this.joyActive = false;
@@ -29,6 +30,8 @@ export class Controls {
     this.joyZone = document.getElementById('joystick-zone');
     this.joyKnob = document.getElementById('joystick-knob');
     this.boostBtn = document.getElementById('boost-btn');
+    this.driftBtn = document.getElementById('drift-btn');
+    this.progressWidget = document.querySelector('.progress-widget');
     this.orbPill = document.getElementById('orb-counter');
 
     this.btnFwd = document.getElementById('btn-hold-fwd');
@@ -67,6 +70,7 @@ export class Controls {
     bindHold(this.btnFwd, 'holdFwd');
     bindHold(this.btnBack, 'holdBack');
     bindHold(this.boostBtn, 'boostBtnDown');
+    bindHold(this.driftBtn, 'driftBtnDown');
 
     // Analog Virtual Joystick
     this.joyZone.addEventListener('pointerdown', (e) => {
@@ -119,7 +123,9 @@ export class Controls {
     this.guidedBar.classList.toggle('hidden', isFree);
     this.joyZone.classList.toggle('hidden', !isFree);
     this.boostBtn.classList.toggle('hidden', !isFree);
+    this.driftBtn.classList.toggle('hidden', !isFree);
     this.orbPill.classList.toggle('hidden', !isFree);
+    this.progressWidget.classList.toggle('hidden', isFree);
 
     if (this.onModeChange) this.onModeChange(newMode);
   }
@@ -146,14 +152,15 @@ export class Controls {
   }
 
   /**
-   * Returns normalized { throttle (-1..1), steer (-1..1), boost (bool) }
+   * Returns normalized movement input for guided and free-roam controls.
    */
   sample(currentZ) {
     const kFwd = this.keys['KeyW'] || this.keys['ArrowUp'];
     const kBack = this.keys['KeyS'] || this.keys['ArrowDown'];
     const kLeft = this.keys['KeyA'] || this.keys['ArrowLeft'];
     const kRight = this.keys['KeyD'] || this.keys['ArrowRight'];
-    const boost = Boolean(this.keys['Space'] || this.keys['ShiftLeft'] || this.keys['ShiftRight'] || this.boostBtnDown);
+    const boost = Boolean(this.keys['Space'] || this.boostBtnDown);
+    const drift = Boolean(this.keys['ShiftLeft'] || this.keys['ShiftRight'] || this.driftBtnDown);
 
     if (this.mode === 'guided') {
       let throttle = 0;
@@ -167,7 +174,7 @@ export class Controls {
           throttle = diff < 0 ? 1 : -0.85;
         }
       }
-      return { throttle, steer: 0, boost };
+      return { throttle, steer: 0, boost, drift: false };
     }
 
     // Free Roam Mode
@@ -183,6 +190,6 @@ export class Controls {
       if (kRight) steer -= 1;
       this._setKnobVisual(-steer * 0.7, -throttle * 0.7);
     }
-    return { throttle, steer, boost };
+    return { throttle, steer, boost, drift };
   }
 }

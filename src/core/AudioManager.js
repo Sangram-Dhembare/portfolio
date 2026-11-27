@@ -8,7 +8,10 @@ export class AudioManager {
     this.harpSynth = null;
     this.padSynth = null;
     this.roarNoise = null;
+    this.roarFormant = null;
     this.roarSub = null;
+    this.roarBreathFilter = null;
+    this.roarFormantFilter = null;
     this.bgmAudio = null;
     this.roarAudio = null;
     this.loopId = null;
@@ -162,20 +165,27 @@ export class AudioManager {
     }).connect(sfxReverb);
     this.chimeSynth.volume.value = -13;
 
-    // Layered procedural Lion Roar (growling bandpass noise + deep resonant sub-oscillator)
-    const roarFilter = new Tone.Filter({ type: 'bandpass', frequency: 240, Q: 2.2 }).connect(sfxReverb);
+    const roarReverb = new Tone.Reverb({ decay: 2.8, wet: 0.48 }).toDestination();
+    this.roarBreathFilter = new Tone.Filter({ type: 'bandpass', frequency: 360, Q: 1.7 }).connect(roarReverb);
     this.roarNoise = new Tone.NoiseSynth({
       noise: { type: 'brown' },
-      envelope: { attack: 0.12, decay: 1.15, sustain: 0.25, release: 0.9 }
-    }).connect(roarFilter);
-    this.roarNoise.volume.value = -5;
+      envelope: { attack: 0.06, decay: 0.72, sustain: 0.2, release: 0.75 }
+    }).connect(this.roarBreathFilter);
+    this.roarNoise.volume.value = -8;
+
+    this.roarFormantFilter = new Tone.Filter({ type: 'bandpass', frequency: 820, Q: 2.3 }).connect(roarReverb);
+    this.roarFormant = new Tone.NoiseSynth({
+      noise: { type: 'pink' },
+      envelope: { attack: 0.08, decay: 0.58, sustain: 0.12, release: 0.72 }
+    }).connect(this.roarFormantFilter);
+    this.roarFormant.volume.value = -15;
 
     this.roarSub = new Tone.MonoSynth({
       oscillator: { type: 'sawtooth' },
-      filter: { type: 'lowpass', frequency: 320, Q: 4 },
-      envelope: { attack: 0.08, decay: 1.2, sustain: 0.2, release: 0.8 }
-    }).connect(sfxReverb);
-    this.roarSub.volume.value = -8;
+      filter: { type: 'lowpass', frequency: 260, Q: 3.2 },
+      envelope: { attack: 0.07, decay: 1.1, sustain: 0.18, release: 0.85 }
+    }).connect(roarReverb);
+    this.roarSub.volume.value = -7;
   }
 
   playChime(notes = ['D5', 'A5']) {
@@ -197,11 +207,18 @@ export class AudioManager {
       this.roarAudio.play().catch(() => {});
       return;
     }
-    if (this.roarNoise && this.roarSub) {
+    if (this.roarNoise && this.roarFormant && this.roarSub) {
       const now = Tone.now();
-      this.roarNoise.triggerAttackRelease('1.4', now);
-      this.roarSub.triggerAttackRelease('G1', '1.3', now);
-      this.roarSub.frequency.exponentialRampToValueAtTime(52, now + 1.2);
+      this.roarBreathFilter.frequency.setValueAtTime(460, now);
+      this.roarBreathFilter.frequency.exponentialRampToValueAtTime(210, now + 1.45);
+      this.roarFormantFilter.frequency.setValueAtTime(980, now);
+      this.roarFormantFilter.frequency.exponentialRampToValueAtTime(470, now + 1.35);
+      this.roarSub.frequency.setValueAtTime(78, now);
+      this.roarSub.frequency.exponentialRampToValueAtTime(43, now + 1.55);
+      this.roarNoise.triggerAttackRelease('1.65', now, 0.9);
+      this.roarFormant.triggerAttackRelease('1.35', now, 0.72);
+      this.roarFormant.triggerAttackRelease('0.75', now + 0.55, 0.88);
+      this.roarSub.triggerAttackRelease('D2', '1.65', now, 0.92);
     }
   }
 }

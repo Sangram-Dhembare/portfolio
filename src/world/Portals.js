@@ -23,7 +23,7 @@ export class PortalsAndCauseway {
     canvas.width = 512;
     canvas.height = 1024;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = '#342f28';
     ctx.fillRect(0, 0, 512, 1024);
 
     // Cobblestone courses
@@ -33,7 +33,7 @@ export class PortalsAndCauseway {
       for (let col = -1; col < 10; col++) {
         const x = col * 54 + offset;
         const shade = 44 + ((row * 17 + col * 31) % 24);
-        ctx.fillStyle = `rgb(${shade}, ${shade + 7}, ${shade + 18})`;
+        ctx.fillStyle = `rgb(${shade + 4}, ${shade + 2}, ${shade - 5})`;
         ctx.fillRect(x + 3, y + 3, 48, 26);
       }
     }
@@ -80,7 +80,15 @@ export class PortalsAndCauseway {
         flame.position.y = 3.65;
         post.add(flame);
 
-        this.torches.push({ flame, phase: Math.random() * Math.PI * 2 });
+        const phase = Math.random() * Math.PI * 2;
+        let torchLight = null;
+        if (Math.round((6 - z) / 26) % 3 === 0) {
+          torchLight = new THREE.PointLight(0xffb36b, 0.72, 15, 2);
+          torchLight.position.set(0, 3.35, 0);
+          post.add(torchLight);
+        }
+
+        this.torches.push({ flame, light: torchLight, phase });
         this.scene.add(post);
         this.physics.addStaticCircle(x, z, 0.45, 'torch');
       });
@@ -95,7 +103,7 @@ export class PortalsAndCauseway {
     // Outer carved stone dais
     const stoneBase = new THREE.Mesh(
       new THREE.CylinderGeometry(16.8, 17.5, 0.16, 48),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 })
+      new THREE.MeshStandardMaterial({ color: 0x403a31, roughness: 0.82, metalness: 0.14 })
     );
     stoneBase.receiveShadow = true;
     plaza.add(stoneBase);
@@ -104,11 +112,11 @@ export class PortalsAndCauseway {
     const goldRing = new THREE.Mesh(
       new THREE.TorusGeometry(13.8, 0.28, 12, 64),
       new THREE.MeshStandardMaterial({
-        color: 0xf5c96a,
-        emissive: 0xd97706,
-        emissiveIntensity: 0.55,
-        roughness: 0.25,
-        metalness: 0.85
+        color: 0xb38a4c,
+        emissive: 0x5c3516,
+        emissiveIntensity: 0.22,
+        roughness: 0.46,
+        metalness: 0.72
       })
     );
     goldRing.rotation.x = Math.PI / 2;
@@ -118,8 +126,8 @@ export class PortalsAndCauseway {
 
     // User's actual trademark emblem texture inlaid in the center
     const emblemMaterial = new THREE.MeshStandardMaterial({
-      emissive: new THREE.Color(0x93c5fd),
-      emissiveIntensity: 0.28,
+      emissive: new THREE.Color(0xc8ae73),
+      emissiveIntensity: 0.2,
       roughness: 0.35,
       metalness: 0.2
     });
@@ -147,7 +155,7 @@ export class PortalsAndCauseway {
     plaza.add(emblemDisc);
 
     // Subtle upward moonlight accent over the emblem
-    const plazaLight = new THREE.PointLight(0x93c5fd, 1.8, 32);
+    const plazaLight = new THREE.PointLight(0xc8ae73, 1.2, 32);
     plazaLight.position.set(0, 8, 0);
     plaza.add(plazaLight);
 
@@ -158,13 +166,13 @@ export class PortalsAndCauseway {
     const gate = new THREE.Group();
     gate.position.set(0, 0, z);
 
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, metalness: 0.12 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x49443a, roughness: 0.88, metalness: 0.08 });
     const trimMat = new THREE.MeshStandardMaterial({
-      color: 0xf5c96a,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.4,
-      metalness: 0.8,
-      roughness: 0.25
+      color: 0x987443,
+      emissive: 0x432710,
+      emissiveIntensity: 0.16,
+      metalness: 0.68,
+      roughness: 0.48
     });
 
     // Twin massive stone pillars (collidable so chariot rides cleanly through the center)
@@ -191,13 +199,19 @@ export class PortalsAndCauseway {
     // Glowing ethereal portal energy ring
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(7.2, 0.16, 12, 48),
-      new THREE.MeshBasicMaterial({ color: accentHex })
+      new THREE.MeshStandardMaterial({
+        color: accentHex,
+        emissive: accentHex,
+        emissiveIntensity: 0.22,
+        roughness: 0.42,
+        metalness: 0.55
+      })
     );
     ring.position.y = 7.6;
     gate.add(ring);
     this.portalRings.push(ring);
 
-    const gateLight = new THREE.PointLight(accentHex, 2.2, 34);
+    const gateLight = new THREE.PointLight(accentHex, 0.72, 26);
     gateLight.position.set(0, 9.5, 0);
     gate.add(gateLight);
 
@@ -205,7 +219,7 @@ export class PortalsAndCauseway {
   }
 
   _buildEntranceGate() {
-    this._buildStoneArchGate(4, 0x38bdf8, 'entrance');
+    this._buildStoneArchGate(4, 0xa47c45, 'entrance');
   }
 
   _buildNarniaLamppost() {
@@ -251,12 +265,13 @@ export class PortalsAndCauseway {
       const s = 0.88 + Math.sin(elapsed * 9 + t.phase) * 0.18;
       t.flame.scale.set(s, s * 1.25, s);
       t.flame.rotation.y += dt * 2.5;
+      if (t.light) t.light.intensity = 0.66 + Math.sin(elapsed * 8 + t.phase) * 0.12;
     }
     for (const r of this.portalRings) {
-      r.rotation.z += dt * 0.45;
+      r.rotation.z += dt * 0.08;
     }
     if (this.plazaRing) {
-      this.plazaRing.rotation.z -= dt * 0.12;
+      this.plazaRing.rotation.z -= dt * 0.035;
     }
   }
 }

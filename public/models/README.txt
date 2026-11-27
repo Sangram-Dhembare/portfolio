@@ -9,3 +9,13 @@ To upgrade any hero asset to a rigged Blender/Sketchfab model, drop a .glb file 
   deer.glb      -> Replaces the roaming woodland deer herd
 
 Tip: Keep models under 5 MB each (use gltf.report or Blender Draco compression) for fast loading on Vercel.
+
+REFERENCE WOODLAND ASSETS
+=========================
+These bundled assets are used by the Enchanted Forest; compressed tree models use the local Draco decoder in /draco/:
+
+  folio-oak-tree.glb
+  folio-birch-tree.glb
+  folio-lanterns.glb
+
+See THIRD_PARTY_NOTICES.md for attribution and license details.
